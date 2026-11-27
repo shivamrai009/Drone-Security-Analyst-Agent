@@ -1,0 +1,19 @@
+__pycache__/
+*.py[cod]
+*.db
+*.sqlite
+.venv/
+*.sqlite-wal
+*.sqlite-shm
+*.db-wal
+*.db-shm
+
+# evaluation images and reports (see data/eval_images/README.md)
+data/eval_images/*.jpg
+data/eval_images/*.jpeg
+data/eval_images/*.png
+*_eval_report.json
+
+# local scratch / confidential assignment text
+heyy.py
+p1.md

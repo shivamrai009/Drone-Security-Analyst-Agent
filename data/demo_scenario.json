@@ -1,0 +1,134 @@
+{
+  "frames": [
+    {
+      "frame_id": "frame-001",
+      "observed_at": "2025-03-08T12:00:00+05:30",
+      "zone": "garage",
+      "latitude": 18.5204,
+      "longitude": 73.8567,
+      "altitude_m": 22.0,
+      "description": "A blue Ford F-150 pickup truck entered the garage.",
+      "track_ids": {
+        "vehicle": "vehicle-blue-pickup"
+      }
+    },
+    {
+      "frame_id": "frame-002",
+      "observed_at": "2025-03-08T12:45:00+05:30",
+      "zone": "garage",
+      "latitude": 18.5205,
+      "longitude": 73.8568,
+      "altitude_m": 22.0,
+      "description": "The blue Ford F-150 pickup truck entered the garage again.",
+      "track_ids": {
+        "vehicle": "vehicle-blue-pickup"
+      }
+    },
+    {
+      "frame_id": "frame-003",
+      "observed_at": "2025-03-09T00:01:00+05:30",
+      "zone": "main gate",
+      "latitude": 18.5206,
+      "longitude": 73.8569,
+      "altitude_m": 20.0,
+      "description": "A person is standing near the main gate.",
+      "track_ids": {
+        "person": "person-gate-1"
+      }
+    },
+    {
+      "frame_id": "frame-004",
+      "observed_at": "2025-03-09T00:06:00+05:30",
+      "zone": "main gate",
+      "latitude": 18.5206,
+      "longitude": 73.8569,
+      "altitude_m": 20.0,
+      "description": "The same person remains at the main gate.",
+      "track_ids": {
+        "person": "person-gate-1"
+      }
+    },
+    {
+      "frame_id": "frame-005",
+      "observed_at": "2025-03-09T14:00:00+05:30",
+      "zone": "main gate",
+      "latitude": 18.5207,
+      "longitude": 73.857,
+      "altitude_m": 20.0,
+      "description": "A person walks past the main gate during daytime.",
+      "track_ids": {
+        "person": "person-day-1"
+      }
+    },
+    {
+      "frame_id": "frame-006",
+      "observed_at": "2025-03-09T14:30:00+05:30",
+      "zone": "main gate",
+      "latitude": 18.5207,
+      "longitude": 73.857,
+      "altitude_m": 20.0,
+      "description": "A white delivery van entered through the main gate.",
+      "track_ids": {
+        "vehicle": "vehicle-white-van"
+      }
+    },
+    {
+      "frame_id": "frame-007",
+      "observed_at": "2025-03-09T23:15:00+05:30",
+      "zone": "back fence",
+      "latitude": 18.5199,
+      "longitude": 73.8561,
+      "altitude_m": 25.0,
+      "description": "Possibly a person near the back fence; the view is unclear.",
+      "track_ids": {
+        "person": "person-fence-1"
+      }
+    },
+    {
+      "frame_id": "frame-008",
+      "observed_at": "2025-03-09T23:40:00+05:30",
+      "zone": "back fence",
+      "latitude": 18.5199,
+      "longitude": 73.8561,
+      "altitude_m": 25.0,
+      "description": "A dog crosses the back fence line.",
+      "track_ids": {
+        "animal": "animal-fence-1"
+      }
+    },
+    {
+      "frame_id": "frame-009",
+      "observed_at": "2025-03-10T02:10:00+05:30",
+      "zone": "main gate",
+      "latitude": 18.5206,
+      "longitude": 73.8569,
+      "altitude_m": 18.0,
+      "description": "A black car enters the main gate with its headlights off.",
+      "track_ids": {
+        "vehicle": "vehicle-black-car"
+      }
+    },
+    {
+      "frame_id": "frame-010",
+      "observed_at": "2025-03-10T03:00:00+05:30",
+      "zone": "perimeter",
+      "latitude": 18.521,
+      "longitude": 73.8575,
+      "altitude_m": 30.0,
+      "description": "No people or vehicles visible along the perimeter."
+    },
+    {
+      "frame_id": "frame-003",
+      "observed_at": "2025-03-09T00:01:00+05:30",
+      "zone": "main gate",
+      "latitude": 18.5206,
+      "longitude": 73.8569,
+      "altitude_m": 20.0,
+      "description": "A person is standing near the main gate.",
+      "track_ids": {
+        "person": "person-gate-1"
+      }
+    }
+  ],
+  "_notes": "frame-003 is intentionally repeated at the end to demonstrate idempotent re-delivery. Captions simulate what a detector/VLM would report."
+}

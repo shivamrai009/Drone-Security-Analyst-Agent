@@ -1,0 +1,178 @@
+{
+  "_notes": "Ground truth for analyzer evaluation. description = the human label of what the image shows. Replace/extend with your own permissioned images saved at image_path, keep expected labels honest, then run: python -m drone_agent.evaluate --labels data/vlm_eval_labels.json --analyzer ollama",
+  "items": [
+    {
+      "frame": {
+        "frame_id": "eval-01",
+        "observed_at": "2025-03-10T09:00:00+05:30",
+        "zone": "garage",
+        "description": "A blue pickup truck is parked at the garage entrance.",
+        "image_path": "data/eval_images/eval-01.jpg"
+      },
+      "expected": {
+        "categories": [
+          "vehicle"
+        ],
+        "attributes": {
+          "vehicle": {
+            "color": "blue",
+            "type": "pickup truck"
+          }
+        }
+      }
+    },
+    {
+      "frame": {
+        "frame_id": "eval-02",
+        "observed_at": "2025-03-10T10:00:00+05:30",
+        "zone": "main gate",
+        "description": "A person in a dark jacket stands at the main gate.",
+        "image_path": "data/eval_images/eval-02.jpg"
+      },
+      "expected": {
+        "categories": [
+          "person"
+        ],
+        "attributes": {}
+      }
+    },
+    {
+      "frame": {
+        "frame_id": "eval-03",
+        "observed_at": "2025-03-10T11:00:00+05:30",
+        "zone": "driveway",
+        "description": "A white van drives into the driveway.",
+        "image_path": "data/eval_images/eval-03.jpg"
+      },
+      "expected": {
+        "categories": [
+          "vehicle"
+        ],
+        "attributes": {
+          "vehicle": {
+            "color": "white",
+            "type": "van"
+          }
+        }
+      }
+    },
+    {
+      "frame": {
+        "frame_id": "eval-04",
+        "observed_at": "2025-03-10T12:00:00+05:30",
+        "zone": "back fence",
+        "description": "A man walks a dog along the back fence.",
+        "image_path": "data/eval_images/eval-04.jpg"
+      },
+      "expected": {
+        "categories": [
+          "person",
+          "animal"
+        ],
+        "attributes": {}
+      }
+    },
+    {
+      "frame": {
+        "frame_id": "eval-05",
+        "observed_at": "2025-03-10T13:00:00+05:30",
+        "zone": "perimeter",
+        "description": "No people or vehicles are visible on the perimeter road.",
+        "image_path": "data/eval_images/eval-05.jpg"
+      },
+      "expected": {
+        "categories": [],
+        "attributes": {}
+      }
+    },
+    {
+      "frame": {
+        "frame_id": "eval-06",
+        "observed_at": "2025-03-10T14:00:00+05:30",
+        "zone": "main gate",
+        "description": "Two people talk next to a red car near the gate.",
+        "image_path": "data/eval_images/eval-06.jpg"
+      },
+      "expected": {
+        "categories": [
+          "person",
+          "vehicle"
+        ],
+        "attributes": {
+          "vehicle": {
+            "color": "red",
+            "type": "car"
+          }
+        }
+      }
+    },
+    {
+      "frame": {
+        "frame_id": "eval-07",
+        "observed_at": "2025-03-10T15:00:00+05:30",
+        "zone": "main gate",
+        "description": "A delivery rider on a scooter stops at the main gate.",
+        "image_path": "data/eval_images/eval-07.jpg"
+      },
+      "expected": {
+        "categories": [
+          "person",
+          "vehicle"
+        ],
+        "attributes": {
+          "vehicle": {
+            "type": "scooter"
+          }
+        }
+      }
+    },
+    {
+      "frame": {
+        "frame_id": "eval-08",
+        "observed_at": "2025-03-10T16:00:00+05:30",
+        "zone": "garage",
+        "description": "A silver sedan is parked beside the garage.",
+        "image_path": "data/eval_images/eval-08.jpg"
+      },
+      "expected": {
+        "categories": [
+          "vehicle"
+        ],
+        "attributes": {
+          "vehicle": {
+            "color": "silver",
+            "type": "sedan"
+          }
+        }
+      }
+    },
+    {
+      "frame": {
+        "frame_id": "eval-09",
+        "observed_at": "2025-03-10T17:00:00+05:30",
+        "zone": "driveway",
+        "description": "Tree shadows move across the empty driveway.",
+        "image_path": "data/eval_images/eval-09.jpg"
+      },
+      "expected": {
+        "categories": [],
+        "attributes": {}
+      }
+    },
+    {
+      "frame": {
+        "frame_id": "eval-10",
+        "observed_at": "2025-03-10T18:00:00+05:30",
+        "zone": "garage",
+        "description": "A cat sits on the garage roof.",
+        "image_path": "data/eval_images/eval-10.jpg"
+      },
+      "expected": {
+        "categories": [
+          "animal"
+        ],
+        "attributes": {}
+      }
+    }
+  ]
+}

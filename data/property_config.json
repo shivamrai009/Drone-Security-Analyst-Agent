@@ -1,0 +1,11 @@
+{
+  "timezone": "Asia/Kolkata",
+  "quiet_start": "22:00",
+  "quiet_end": "06:00",
+  "restricted_zones": ["main gate", "back fence"],
+  "after_hours_categories": ["person", "vehicle"],
+  "loiter_seconds": 300,
+  "loiter_max_gap_seconds": 600,
+  "repeat_window_minutes": 1440,
+  "min_alert_confidence": 0.5
+}
