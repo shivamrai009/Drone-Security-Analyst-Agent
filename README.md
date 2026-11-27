@@ -9,7 +9,8 @@ rules, and recommends what to do next.
 configurable rules decide whether an alert fires. Every alert links to its
 evidence frames.
 
-📄 **Report:** [docs/REPORT.pdf](docs/REPORT.pdf) · 🏗️ **Design and decisions:** [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md)
+📄 **Report:** submitted separately as a PDF. To regenerate it locally, run `python docs/build_report.py` ·
+🏗️ **Design and decisions:** [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md)
 
 ## Results at a glance
 
@@ -169,7 +170,7 @@ drone_agent/
 data/                demo scenario, bad-frame sample, policy, evaluation labels
 tests/               53 unit and end-to-end tests
 experiments/         original baseline, experiment runner, results.json
-docs/                REPORT.pdf, report generator, figures
+docs/                report generator (build_report.py), figures
 SYSTEM_DESIGN.md     architecture, data model, rules, 28 logged decisions
 ```
 

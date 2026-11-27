@@ -35,3 +35,6 @@ Thumbs.db
 p1.md
 heyy.py
 DEMO_SCRIPT.md
+
+# Submission report (sent by email; regenerate with python docs/build_report.py)
+docs/REPORT.pdf
