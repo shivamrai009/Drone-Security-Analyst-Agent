@@ -49,7 +49,7 @@ from drone_agent.storage import SQLiteIndex  # noqa: E402
 # highlighted TODO so it cannot be submitted by accident.
 # =============================================================================
 CANDIDATE_NAME: str | None = "Shivam Rai"
-REPO_URL: str | None = None          # private GitHub repository
+REPO_URL: str | None = "https://github.com/shivamrai009/Drone-Security-Analyst-Agent"         # private GitHub repository
 VIDEO_URL: str | None = None         # unlisted demo video link
 # Your own account: which parts you wrote, reviewed, or changed by hand, and
 # what you had to learn or still don't fully understand. Be specific and honest.
