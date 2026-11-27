@@ -132,13 +132,13 @@ latency, and per-frame misses and false positives against hand-written labels.
 The mock run only checks the harness. Real numbers need permissioned images in
 `data/eval_images/` (see the README there) and Ollama.
 
-## Report and demo materials
+## Report
 
-- `docs/REPORT.pdf`: submission report. Its examples are generated from the
-  code. Fill in the `PERSONAL` block in `docs/build_report.py`, then rebuild with
-  `python -m pip install -r requirements-docs.txt` and
-  `python docs/build_report.py`.
-- `DEMO_SCRIPT.md`: step-by-step script for the demo video.
+[docs/REPORT.pdf](docs/REPORT.pdf) is the submission report: approach,
+assumptions, examples, test results, measurements, limitations and AI-tool
+use. Its examples and test counts are generated from the code. To rebuild it,
+run `python -m pip install -r requirements-docs.txt`, then
+`python docs/build_report.py`.
 
 ## Layout
 

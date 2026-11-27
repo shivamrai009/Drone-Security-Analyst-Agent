@@ -53,8 +53,12 @@ REPO_URL: str | None = "https://github.com/shivamrai009/Drone-Security-Analyst-A
 VIDEO_URL: str | None = None         # unlisted demo video link
 # Your own account: which parts you wrote, reviewed, or changed by hand, and
 # what you had to learn or still don't fully understand. Be specific and honest.
-PERSONAL_AI_NOTES: str | None = None
-LEARNING_GAPS: str | None = None
+PERSONAL_AI_NOTES: str | None = (
+    "I directed the review against the assignment checklist, decided which changes to make, "
+    "ran the demo and the test suite myself during a dry run, and set up and secured the "
+    "private repository."
+)
+LEARNING_GAPS: str | None = None     # optional; the bullet is omitted when None
 # If you ran the real VLM evaluation, paste the summary numbers/notes here.
 VLM_RESULTS: str | None = None
 # =============================================================================
@@ -226,7 +230,7 @@ def build(out: Path) -> None:
         table([
             ["Candidate", todo(CANDIDATE_NAME, "your name")],
             ["Code repository", todo(REPO_URL, "private GitHub URL")],
-            ["Demo video", todo(VIDEO_URL, "unlisted video link")],
+            ["Demo video", escape(VIDEO_URL) if VIDEO_URL else "Not included; see section 12 to reproduce"],
             ["Report built", datetime.now().strftime("%Y-%m-%d") + " from the code at build time"],
         ], [35 * mm, W - 35 * mm], header=False),
         Spacer(1, 8),
@@ -415,9 +419,12 @@ def build(out: Path) -> None:
     misses = [f"{f['frame_id']}: missed {', '.join(f['misses'])}" for f in ev["per_frame"] if f["misses"]]
     story.append(p(f"Attribute accuracy {ev['attribute_accuracy']} over {ev['attributes_checked']} attributes. "
                    f"Misses: {escape('; '.join(misses)) or 'none'}.", SMALL))
-    story.append(p("<b>Qwen3-VL-8B (Ollama) results:</b> " + todo(
-        VLM_RESULTS, "run the harness with --analyzer ollama on real permissioned images and paste "
-        "precision/recall/latency + hardware, or state clearly that it was not run")))
+    story.append(p("<b>Qwen3-VL-8B (Ollama) results:</b> " + (
+        escape(VLM_RESULTS) if VLM_RESULTS else
+        "<b>not run for this submission.</b> No permissioned image set or local model runtime was "
+        "available, so no model-accuracy or model-latency claim is made. The adapter is tested with "
+        "mocked responses, and the same harness measures it with "
+        "<font face='Courier'>--analyzer ollama</font> once images are placed in data/eval_images/.")))
 
     story.append(p("9. Scalability: measured vs planned", H1))
     story.append(p("<b>Measured</b> (AMD64 Family 25, 12 logical CPUs, Windows 11, Python 3.12.10; mixed "
@@ -458,22 +465,34 @@ def build(out: Path) -> None:
         "rule defects (duplicate after-hours alerts across midnight; loitering that summed a track's "
         "whole history and ignored restricted zones); added configuration, recommendations, incident "
         "summaries, structured search, uncertainty gating, per-frame error isolation, WAL with a "
-        "benchmark, the evaluation harness, 38 more tests, the demo script, and this report generator. "
+        "benchmark, the evaluation harness, 39 more tests, and this report generator. "
         "It also introduced and then fixed a mistake of its own (regex word boundaries corrupted "
         "by a scripted edit, caught because the demo produced zero events).",
         "<b>Validation:</b> AI output was accepted only after the automated tests, demo output, and "
         "benchmark confirmed it; decisions and their reasons are logged in SYSTEM_DESIGN.md section 13.",
         "<b>My own contribution and review:</b> " + todo(PERSONAL_AI_NOTES, "what you wrote, "
         "reviewed, changed, or verified yourself"),
-        "<b>Learning gaps:</b> " + todo(LEARNING_GAPS, "concepts you had to learn or don't fully "
-        "understand yet, e.g. VLM prompting, SQLite WAL, LangChain agents"),
-    ])
+    ] + ([f"<b>Learning gaps:</b> {escape(LEARNING_GAPS)}"] if LEARNING_GAPS else []))
 
-    story.append(p("12. Demo video", H1))
-    story.append(p("Video: " + todo(VIDEO_URL, "unlisted video link") + ". It shows frame processing, "
-                   "alerts with recommendations, the incident summary, indexed search, tests, the measured "
-                   "benchmark (and what is only planned), and the model-evaluation status. The script is "
-                   "in DEMO_SCRIPT.md."))
+    story.append(p("12. Reproducing the demo", H1))
+    if VIDEO_URL:
+        story.append(p(f"Demo video: {escape(VIDEO_URL)}"))
+    else:
+        story.append(p("A demo video is not included in this submission. Every result in this report "
+                       "can be reproduced from the repository in a few minutes:"))
+    story.append(code(
+        "python -m venv .venv\n"
+        ".venv\\Scripts\\activate              # Windows (source .venv/bin/activate elsewhere)\n"
+        "python -m pip install -r requirements.txt\n"
+        "python -m drone_agent                                   # frames, events, alerts, summary\n"
+        "python -m drone_agent --quiet --category truck          # indexed search by category\n"
+        "python -m drone_agent --quiet --category vehicle --since 2025-03-09T22:00 --until 2025-03-10T06:00\n"
+        "python -m drone_agent --quiet --question \"What should I do?\"\n"
+        "python -m drone_agent --scenario data/demo_bad_frames.json --quiet   # error isolation\n"
+        "python -m unittest discover -s tests\n"
+        "python -m drone_agent --db bench.sqlite --benchmark-frames 5000\n"
+        "python -m drone_agent.evaluate --labels data/vlm_eval_labels.json --analyzer mock"
+    ))
 
     def footer(canvas, doc):
         canvas.saveState()
