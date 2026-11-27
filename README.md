@@ -1,98 +1,97 @@
-# Drone Security Analyst Prototype
+# Drone Security Analyst Agent
 
-A small, local prototype that simulates drone frame descriptions and telemetry,
-indexes observations in SQLite, applies explainable alert rules with
-recommended actions, and answers grounded follow-up questions from the stored
-events. The default workflow uses only the Python standard library plus
-`tzdata` (IANA time zones on Windows). See [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md)
-for the architecture, data model, decisions, and measured results.
+A prototype security analyst for a drone patrolling one property. It takes
+drone frames with telemetry (time, GPS, altitude), logs every person, vehicle
+and animal it sees in a searchable SQLite index, raises alerts from explicit
+rules, and recommends what to do next.
 
-## Requirements
+**Design rule:** a model may *describe* a frame, but only deterministic,
+configurable rules decide whether an alert fires. Every alert links to its
+evidence frames.
 
-- Python 3.10 or newer (checked with Python 3.12.10 on Windows 11).
-- Optional: Ollama with a vision-language model for real image frames.
-- Optional: LangChain extras (`requirements-agent.txt`) for the tool-calling agent.
+📄 **Report:** [docs/REPORT.pdf](docs/REPORT.pdf) · 🏗️ **Design and decisions:** [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md)
+
+## Results at a glance
+
+| | Reviewed system | Original version |
+|---|---|---|
+| Targeted alert scenarios handled correctly | **7 / 7** | 0 / 7 (8 false alarms) |
+| Tricky captions understood (plurals, negation) | **22 / 22** | 11 / 22 |
+| Automated tests | **53 passing** | 12 |
+| Ingest + rules throughput | **≈4,800 frames/s** | ≈370 frames/s |
+| Loitering check cost after 3,000 frames | **0.03 ms (flat)** | 15.5 ms (growing) |
+
+All numbers are reproducible with `python experiments/run_experiments.py`
+(see [Experiments](#experiments)). They exclude model inference.
+
+---
+
+## Quick start (about 2 minutes)
+
+Requires **Python 3.10+**. Tested on Windows 11 with Python 3.12.
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\activate
+.\.venv\Scripts\Activate.ps1          # macOS/Linux: source .venv/bin/activate
 python -m pip install -r requirements.txt
-```
-
-## Run the deterministic demo
-
-From this directory:
-
-```powershell
 python -m drone_agent
 ```
 
-The demo ingests [data/demo_scenario.json](data/demo_scenario.json) using the
-policy in [data/property_config.json](data/property_config.json) and prints:
+> On Windows, if activation is blocked, run
+> `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
 
-- each frame's caption and its events (time, zone, GPS/altitude, attributes,
-  confidence for hedged captions);
-- alerts with rule ID, severity, evidence event IDs, and a recommended action;
-- an incident timeline that links frames of the same track and their alerts,
-  followed by recommended actions in severity order;
-- a grounded answer to a follow-up question.
+### What you will see
 
-The fixture covers: a repeated pickup-truck entry, a person at the main gate
-after midnight who stays 5 minutes (after-hours + loitering), a daytime person
-and delivery van (no alert), a hedged "possibly a person" (logged, low
-confidence, no alert), a dog, an after-hours car, a "no people or vehicles"
-frame (no detections), and a re-delivered frame (skipped idempotently).
+The demo processes 10 simulated frames from
+[data/demo_scenario.json](data/demo_scenario.json):
 
-The default database is in memory; pass `--db data/demo.sqlite` to persist it.
+| Frame | Situation | Result |
+|---|---|---|
+| 001–002 | Blue Ford F-150 enters the garage twice | Vehicle logged with attributes; **info**: repeat-entry review |
+| 003 | Person at the main gate at 00:01 | **critical**: after-hours person |
+| 004 | Same person still there at 00:06 | **warning**: loitering (5 min), no duplicate alert |
+| 005–006 | Person and delivery van at the gate in daytime | Logged, no alert |
+| 007 | "Possibly a person" at night | Logged with confidence 0.40, **no alert** (uncertain) |
+| 008 | Dog at the back fence | Logged, no alert |
+| 009 | Black car enters the gate at 02:10 | **warning**: after-hours vehicle |
+| 010 | "No people or vehicles visible" | No false detection |
+| (repeat of 003) | Same frame delivered again | Skipped, no duplicates |
 
-### Search and follow-up questions
+It ends with a **summary**: an incident timeline across frames and
+recommended actions, ordered by severity.
 
+---
+
+## Try it
+
+`--quiet` prints only the answer, without the frame log.
+
+**Search the index by category, time or zone**
 ```powershell
-# Structured, parameterized search by category / zone / time window
-python -m drone_agent --category truck
-python -m drone_agent --category vehicle --since 2025-03-09T00:00 --until 2025-03-10T23:59
-python -m drone_agent --zone "main gate"
-
-# Deterministic natural-language follow-ups
-python -m drone_agent --question "Show all truck events"
-python -m drone_agent --question "What happened at the main gate?"
-python -m drone_agent --question "What should I do?"
-python -m drone_agent --question "Summarize the video"
+python -m drone_agent --quiet --category truck
+python -m drone_agent --quiet --category vehicle --since 2025-03-09T22:00 --until 2025-03-10T06:00
+python -m drone_agent --quiet --zone "back fence"
 ```
 
-Naive `--since/--until` values are interpreted in the property time zone. Add
-`--quiet` to print only search results or the answer, without the frame log.
-`--scenario data/demo_bad_frames.json` shows per-frame error handling.
-
-### Property policy
-
-Zones, quiet hours, after-hours categories, loitering threshold and maximum
-gap, repeat-entry window, and the minimum confidence needed to alert all live
-in [data/property_config.json](data/property_config.json). Pass another file
-with `--config`; unknown keys are rejected. `--timezone` overrides the zone.
-
-### Optional LangChain agent
-
+**Ask follow-up questions** (answers come only from indexed data)
 ```powershell
-python -m pip install -r requirements-agent.txt
-ollama pull qwen3:8b
-python -m drone_agent --agent --agent-model qwen3:8b --question "What vehicles were seen after midnight?"
+python -m drone_agent --quiet --question "What happened at the main gate?"
+python -m drone_agent --quiet --question "Were there any alerts?"
+python -m drone_agent --quiet --question "What should I do?"
+python -m drone_agent --quiet --question "Summarize the video"
 ```
 
-The agent can only call read-only `search_events` (category/zone/term/time)
-and `list_alerts` tools. It never creates alerts.
-
-### Optional local VLM
-
+**See error handling** (bad frames are reported; the valid frame is still processed)
 ```powershell
-ollama pull qwen3-vl:8b
-python -m drone_agent --analyzer ollama --model qwen3-vl:8b --scenario <image-backed scenario>
+python -m drone_agent --scenario data/demo_bad_frames.json --quiet
 ```
 
-Each frame needs an `image_path`. The checked-in scenario is text-only. A
-missing image, an unreachable model, or malformed model output is reported as
-`ANALYSIS_ERROR` for that frame. The run then continues and exits with status 1.
-It never silently falls back to "no detections."
+**Keep the index on disk** (re-running is idempotent)
+```powershell
+python -m drone_agent --db data/demo.sqlite
+```
+
+---
 
 ## Tests
 
@@ -100,79 +99,93 @@ It never silently falls back to "no detections."
 python -m unittest discover -s tests -v
 ```
 
-53 tests pass with the LangChain extras installed. Without them, 52 pass and
-the LangChain test is skipped. Coverage includes the fixture end to end,
-quiet-hour boundaries (22:00 inclusive, 06:00 exclusive), cross-midnight
-de-duplication, the loitering threshold, gap and multi-day cases, repeat-entry
-window and attributes, negation and plurals in captions, low-confidence
-gating, input validation, idempotency without re-analysis, schema migration,
-SQL-injection-shaped search terms, summaries, follow-ups, and CLI error
-isolation.
-
-## Benchmark
-
-```powershell
-python -m drone_agent --db $env:TEMP\bench.sqlite --benchmark-frames 5000
-```
-
-This uses a mixed synthetic workload: 80% empty frames, 10% vehicle entries,
-and 10% tracked people at night, so every rule runs. It reports frames/s and
-p50/p95/max per-frame latency. Latest local results are in
-SYSTEM_DESIGN.md §10. The benchmark excludes VLM inference.
-
-## Model evaluation
-
-```powershell
-python -m drone_agent.evaluate --labels data/vlm_eval_labels.json --analyzer mock
-python -m drone_agent.evaluate --labels data/vlm_eval_labels.json --analyzer ollama --out vlm_eval_report.json
-```
-
-This reports per-category precision, recall and F1, attribute accuracy,
-latency, and per-frame misses and false positives against hand-written labels.
-The mock run only checks the harness. Real numbers need permissioned images in
-`data/eval_images/` (see the README there) and Ollama.
+The tests cover exact rule boundaries (22:00 alerts, 06:00 doesn't), one alert
+per night across midnight, loitering at exactly the threshold, gaps, multi-day
+tracks, restarts and out-of-order frames, the repeat-entry window, negation and
+plurals in captions, bad input, duplicate frames, and SQL-injection-shaped
+searches. 53 pass. Without the optional LangChain extras, 52 pass and 1 is
+skipped.
 
 ## Experiments
 
 ```powershell
 python -m pip install -r requirements-docs.txt
-python experiments/run_experiments.py
+python experiments/run_experiments.py      # about 2 minutes
 ```
 
-This runs four experiments (about 2 minutes) comparing the reviewed code with
-the original implementation, which is preserved in `experiments/baseline.py`:
-SQLite journaling (E1), loitering cost as a track grows (E2), caption-analyzer
-robustness (E3) and end-to-end alert correctness (E4). It writes
-`experiments/results.json` and `docs/figures/*.png`.
+These compare the reviewed code with the original version, which is preserved
+in [experiments/baseline.py](experiments/baseline.py):
 
-## Report
+| | Measures |
+|---|---|
+| **E1** | SQLite journaling mode: throughput and alert latency |
+| **E2** | Loitering-rule cost as one continuous track grows |
+| **E3** | Caption-analyzer accuracy on adversarial captions |
+| **E4** | End-to-end alert correctness on targeted scenarios |
 
-[docs/REPORT.pdf](docs/REPORT.pdf) is the submission report: approach,
-assumptions, examples, test results, measurements, limitations and AI-tool
-use. Its examples and test counts are generated from the code, and its
-experiment numbers come from `experiments/results.json`. To rebuild it, run
-`python docs/build_report.py`.
+Output goes to `experiments/results.json` and `docs/figures/`. The benchmark
+alone: `python -m drone_agent --db bench.sqlite --benchmark-frames 5000`.
 
-## Layout
+---
 
-- `drone_agent/config.py`: `PropertyConfig` policy, loaded from JSON.
-- `drone_agent/models.py`: frame validation (required fields, timestamp,
-  telemetry ranges) and detection types.
-- `drone_agent/analyzer.py`: deterministic caption analyzer and the optional
-  Ollama VLM adapter with JSON validation.
-- `drone_agent/storage.py`: SQLite schema (WAL for files), idempotent
-  indexing, queries, and migration.
-- `drone_agent/rules.py`: after-hours, loitering, and repeat-entry rules, plus
-  recommendations.
-- `drone_agent/context.py`: incident timeline, summary, and follow-up answers.
-- `drone_agent/langchain_agent.py`: optional read-only tool-calling agent.
-- `drone_agent/pipeline.py`: validate → dedupe → analyze → index → rules.
-- `drone_agent/cli.py`: demo, structured search, and benchmark.
-- `drone_agent/evaluate.py`: analyzer evaluation against labelled frames.
+## Configuration
 
-## AI-assisted development
+All alert policy lives in
+[data/property_config.json](data/property_config.json): restricted zones,
+quiet hours (22:00–06:00), which categories alert after hours, the loitering
+threshold (300 s) and maximum gap, the repeat-entry window, and the minimum
+confidence needed to alert (0.5). Use `--config other.json` for another
+property. Unknown keys are rejected.
 
-See SYSTEM_DESIGN.md §11. In short, Copilot (VS Code) produced the first design
-and implementation. Claude Code (Claude Opus 5.5) then reviewed it against the
-assignment checklist, fixed the defects it found, and added the features and
-tests listed in §13.
+## Optional extras
+
+These are not needed for the demo, tests or experiments.
+
+| Extra | Setup | Use |
+|---|---|---|
+| Local vision model (Qwen3-VL via Ollama) | `ollama pull qwen3-vl:8b` | `python -m drone_agent --analyzer ollama --scenario <file with image_path>` |
+| Model evaluation harness | images in `data/eval_images/` ([README](data/eval_images/README.md)) | `python -m drone_agent.evaluate --labels data/vlm_eval_labels.json --analyzer ollama` |
+| LangChain Q&A agent (read-only tools) | `pip install -r requirements-agent.txt`, `ollama pull qwen3:8b` | `python -m drone_agent --agent --question "What vehicles came after midnight?"` |
+
+The real vision model has **not** been evaluated for this submission, so no
+model accuracy is claimed. `--analyzer mock` shows how the harness works.
+
+---
+
+## Project layout
+
+```text
+drone_agent/
+  pipeline.py        validate -> skip duplicates -> analyze -> index -> rules
+  models.py          frame validation (fields, timestamp, GPS/altitude ranges)
+  analyzer.py        caption analyzer (default) + Ollama vision adapter
+  storage.py         SQLite index (WAL), queries, migration
+  rules.py           after-hours, loitering, repeat-entry rules + recommendations
+  context.py         incident timeline, summary, follow-up answers
+  config.py          property policy loaded from JSON
+  cli.py             demo, search, benchmark
+  evaluate.py        precision/recall harness for analyzers
+  langchain_agent.py optional read-only agent
+data/                demo scenario, bad-frame sample, policy, evaluation labels
+tests/               53 unit and end-to-end tests
+experiments/         original baseline, experiment runner, results.json
+docs/                REPORT.pdf, report generator, figures
+SYSTEM_DESIGN.md     architecture, data model, rules, 28 logged decisions
+```
+
+## Limitations
+
+- Frames are simulated captions, not real video. Track IDs come from the
+  simulator.
+- The default analyzer has a small vocabulary. It is a stand-in for a real
+  detector.
+- No real vision-model accuracy has been measured yet.
+- It is a prototype: it has no authentication, encryption or retention
+  controls.
+
+## AI assistance
+
+GitHub Copilot drafted the first version, which is preserved as the
+experimental baseline. Claude Code reviewed it against the requirements, fixed
+the defects measured in the experiments, and added features, tests and the
+report. Details are in report §12 and SYSTEM_DESIGN.md §11 and §13.
