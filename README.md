@@ -60,7 +60,9 @@ python -m drone_agent --question "What should I do?"
 python -m drone_agent --question "Summarize the video"
 ```
 
-Naive `--since/--until` values are interpreted in the property time zone.
+Naive `--since/--until` values are interpreted in the property time zone. Add
+`--quiet` to print only search results or the answer, without the frame log.
+`--scenario data/demo_bad_frames.json` shows per-frame error handling.
 
 ### Property policy
 
@@ -98,7 +100,7 @@ It never silently falls back to "no detections."
 python -m unittest discover -s tests -v
 ```
 
-50 tests pass with the LangChain extras installed. Without them, 49 pass and
+51 tests pass with the LangChain extras installed. Without them, 50 pass and
 the LangChain test is skipped. Coverage includes the fixture end to end,
 quiet-hour boundaries (22:00 inclusive, 06:00 exclusive), cross-midnight
 de-duplication, the loitering threshold, gap and multi-day cases, repeat-entry

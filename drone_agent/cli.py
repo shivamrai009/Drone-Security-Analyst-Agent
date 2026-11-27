@@ -138,6 +138,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--agent", action="store_true", help="Use the optional LangChain Q&A agent")
     parser.add_argument("--agent-model", default="qwen3:8b")
     parser.add_argument("--question", help="Ask a follow-up question about indexed events")
+    parser.add_argument(
+        "--quiet",
+        action="store_true",
+        help="Ingest silently; print only search results / the answer (errors still shown)",
+    )
     search = parser.add_argument_group("structured search (parameterized SQL)")
     search.add_argument("--category", help="person, vehicle, animal, truck, car")
     search.add_argument("--zone")
@@ -177,11 +182,13 @@ def main(argv: list[str] | None = None) -> int:
                 frame_id = frame.get("frame_id", f"#{number}") if isinstance(frame, dict) else f"#{number}"
                 print(f"ANALYSIS_ERROR frame={frame_id}: {exc}", file=sys.stderr)
                 continue
-            print_result(result, zone_info)
+            if not args.quiet:
+                print_result(result, zone_info)
 
         analyst = SecurityAnalyst(index, min_confidence=config.min_alert_confidence)
-        print(f"\nFRAME INDEX {len(index.query_frames())} frames")
-        print(f"SUMMARY {analyst.summarize()}")
+        if not args.quiet:
+            print(f"\nFRAME INDEX {len(index.query_frames())} frames")
+            print(f"SUMMARY {analyst.summarize()}")
 
         if any((args.category, args.zone, args.since, args.until)):
             results = index.query_events(
@@ -194,14 +201,17 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"  {local_time:%Y-%m-%d %H:%M} {event['category']} at {event['zone']} "
                       f"{event['attributes']} [frame={event['frame_id']}]")
 
-        question = args.question or "What objects were observed?"
-        if args.agent:
-            from .langchain_agent import ask_security_agent, create_security_agent
+        searched = any((args.category, args.zone, args.since, args.until))
+        # Answer a question when asked, or show the default one in a plain demo run.
+        if args.question or not searched:
+            question = args.question or "What objects were observed?"
+            if args.agent:
+                from .langchain_agent import ask_security_agent, create_security_agent
 
-            agent = create_security_agent(index, model=args.agent_model)
-            print(f"\nQ: {question}\nAGENT {ask_security_agent(agent, question)}")
-        else:
-            print(f"\nQ: {question}\nANSWER {analyst.answer(question)}")
+                agent = create_security_agent(index, model=args.agent_model)
+                print(f"\nQ: {question}\nAGENT {ask_security_agent(agent, question)}")
+            else:
+                print(f"\nQ: {question}\nANSWER {analyst.answer(question)}")
         if errors:
             print(f"\n{errors} frame(s) failed analysis; see ANALYSIS_ERROR lines.", file=sys.stderr)
         return 1 if errors else 0

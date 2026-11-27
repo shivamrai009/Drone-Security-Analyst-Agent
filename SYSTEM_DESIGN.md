@@ -260,8 +260,8 @@ logs, privacy and retention controls, and a human review path.
 Everything in §3–§8 is implemented in `assignmet/drone_agent/`. The tests do
 not establish VLM accuracy, live-feed behaviour or real-model LangChain quality.
 
-**Test run (2026-11-27):** `python -m unittest discover -s tests` passed all 50
-tests with the LangChain extras installed. Without the extras, 49 pass and 1 is
+**Test run (2026-11-27):** `python -m unittest discover -s tests` passed all 51
+tests with the LangChain extras installed. Without the extras, 50 pass and 1 is
 skipped.
 
 **Benchmark (2026-11-27)**: AMD64 Family 25 (12 logical CPUs), Windows 11,
@@ -329,7 +329,7 @@ commit `p1.md` if the assignment text must stay confidential.
 | Analyze people/vehicles, log with time **and location** | ✅ (location fixed) | Events now carry lat/lon/alt |
 | Predefined-rule alerts | ✅ | §5 |
 | Timestamped index; search by time or category | ✅ (CLI time search added) | `--category/--zone/--since/--until` |
-| Tests: logging, indexing, alerts, edge cases | ✅ 50 tests | §8 |
+| Tests: logging, indexing, alerts, edge cases | ✅ 51 tests | §8 |
 | Document AI assistance accurately | ✅ | §11 |
 | Demo: vehicle with attributes, place, time | ✅ | frame-001/002 |
 | Demo: person or **other configured event** in restricted zone after hours | ✅ (configurable categories added) | frame-003 (person), frame-009 (vehicle) |
@@ -370,6 +370,7 @@ commit `p1.md` if the assignment text must stay confidential.
 | D21 | `drone_agent.evaluate` harness + `data/vlm_eval_labels.json` | Model performance is 25% of the grade. The harness makes the VLM claim measurable (precision, recall, attributes, latency, misses). The label set includes frames the text analyzer can't handle (scooter, sedan), so the harness visibly catches misses. A missing image counts as an error and a miss, never as an empty prediction |
 | D22 | The report is generated (`docs/build_report.py`) rather than written by hand | Examples, test counts and metrics are pulled from the live code at build time, so the report can't drift from the implementation. Personal sections are highlighted TODOs, so they can't be submitted blank by accident. reportlab is a docs-only dependency |
 | D23 | `p1.md`, `heyy.py`, evaluation images and evaluation reports are gitignored | `p1.md` summarises a confidential assignment, `heyy.py` is scratch, and images may have licence or privacy limits |
+| D24 | `--quiet` flag, severity-ordered recommendation answers, and `data/demo_bad_frames.json` (from the demo dry run) | Search output was buried under the full frame log on camera; "What should I do?" listed *info* before *critical*; and error handling needed a reproducible input to show live |
 
 ### 13.3 Deliberately not done
 

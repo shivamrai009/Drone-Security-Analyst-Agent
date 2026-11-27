@@ -293,7 +293,8 @@ class StorageAndContextTests(RuleTestCase):
         analyst = SecurityAnalyst(self.index)
         self.assertIn("Found 1 observation(s): vehicle (red car) at garage",
                       analyst.answer("What happened in the garage? show events"))
-        self.assertIn("Recommendations:", analyst.answer("What should I do?"))
+        self.assertIn("Recommendations (highest severity first): [critical]",
+                      analyst.answer("What should I do?"))
         self.assertIn("No animal events", analyst.answer("Any animals?"))
 
     def test_empty_index_summary(self) -> None:
@@ -328,6 +329,13 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("ANALYSIS_ERROR frame=bad", err)
         self.assertIn("FRAME ok", out)
+
+    def test_quiet_mode_prints_only_query_results(self) -> None:
+        code, out, _ = self.run_cli("--quiet", "--category", "truck")
+        self.assertEqual(code, 0)
+        self.assertNotIn("FRAME frame-001", out)
+        self.assertNotIn("SUMMARY", out)
+        self.assertIn("RESULTS 2", out)
 
     def test_benchmark_reports_latency(self) -> None:
         code, out, _ = self.run_cli("--benchmark-frames", "50")

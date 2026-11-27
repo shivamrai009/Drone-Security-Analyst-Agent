@@ -111,8 +111,12 @@ class SecurityAnalyst:
             alerts = self.index.query_alerts()
             if not alerts:
                 return "No alerts are indexed, so no action is recommended."
-            return "Recommendations: " + " | ".join(
-                f"[{a['severity']}] {a['zone']}: {a['recommendation']}" for a in alerts
+            ordered = sorted(
+                alerts, key=lambda a: (_SEVERITY_ORDER.get(a["severity"], 9), a["created_at"])
+            )
+            return "Recommendations (highest severity first): " + " | ".join(
+                f"[{a['severity']}] {a['zone']} ({a['rule_id']}): {a['recommendation']}"
+                for a in ordered
             )
         if any(word in normalized for word in ("alert", "loiter", "after hours", "suspicious")):
             alerts = self.index.query_alerts()

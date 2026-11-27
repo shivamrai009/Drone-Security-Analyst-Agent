@@ -1,0 +1,33 @@
+{
+  "_notes": "Deliberately invalid frames to demonstrate per-frame error isolation. The valid frame must still be processed and the run must exit with status 1.",
+  "frames": [
+    {
+      "frame_id": "bad-time",
+      "observed_at": "yesterday night",
+      "zone": "main gate",
+      "description": "A person is standing near the main gate."
+    },
+    {
+      "frame_id": "bad-gps",
+      "observed_at": "2025-03-09T23:00:00+05:30",
+      "zone": "main gate",
+      "latitude": 123.0,
+      "longitude": 73.8569,
+      "description": "A person is standing near the main gate."
+    },
+    {
+      "frame_id": "missing-zone",
+      "observed_at": "2025-03-09T23:05:00+05:30",
+      "description": "A person is standing near the main gate."
+    },
+    {
+      "frame_id": "good-frame",
+      "observed_at": "2025-03-09T23:10:00+05:30",
+      "zone": "main gate",
+      "latitude": 18.5206,
+      "longitude": 73.8569,
+      "altitude_m": 20.0,
+      "description": "A person is standing near the main gate."
+    }
+  ]
+}
