@@ -48,7 +48,7 @@ from drone_agent.storage import SQLiteIndex  # noqa: E402
 # PERSONAL: fill these in yourself. Anything left as None prints as a
 # highlighted TODO so it cannot be submitted by accident.
 # =============================================================================
-CANDIDATE_NAME: str | None = None
+CANDIDATE_NAME: str | None = "Shivam Rai"
 REPO_URL: str | None = None          # private GitHub repository
 VIDEO_URL: str | None = None         # unlisted demo video link
 # Your own account: which parts you wrote, reviewed, or changed by hand, and
