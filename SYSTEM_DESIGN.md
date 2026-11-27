@@ -162,10 +162,16 @@ after-hours person rule says: "Review the evidence frames and verify on site or
 by intercom before acting. Do not attempt to identify the person from footage
 alone."
 
-Loitering looks up the session with a bounded query. The window starts at
-`2×loiter + max_gap` and doubles only while the session reaches the window
-edge, up to a 7-day cap. Typical cost is therefore O(window) instead of
-O(track history), and a long session keeps one stable start and one alert.
+Loitering keeps an in-memory **session cache** per track and zone: start,
+last seen and frame count. An in-order frame within the max gap extends the
+session in O(1). A larger gap starts a new session. Evidence is fetched once,
+when the threshold is first crossed. On a cold start (new process) or an
+out-of-order frame, it falls back to a bounded database search. That search's
+window starts at `2×loiter + max_gap` and doubles while the session reaches the
+window edge, so a long session keeps one stable start and one alert. Experiment
+E2 measured this: per-frame cost stays flat at about 0.03 ms. The original
+full-history scan grew to about 15 ms after 3,000 frames, and the bounded
+search alone grew to about 36 ms.
 
 ## 6. Open-weight model and hosting choice
 
@@ -260,25 +266,28 @@ logs, privacy and retention controls, and a human review path.
 Everything in §3–§8 is implemented in `assignmet/drone_agent/`. The tests do
 not establish VLM accuracy, live-feed behaviour or real-model LangChain quality.
 
-**Test run (2026-11-27):** `python -m unittest discover -s tests` passed all 51
-tests with the LangChain extras installed. Without the extras, 50 pass and 1 is
+**Test run (2026-11-27):** `python -m unittest discover -s tests` passed all 53
+tests with the LangChain extras installed. Without the extras, 52 pass and 1 is
 skipped.
 
-**Benchmark (2026-11-27)**: AMD64 Family 25 (12 logical CPUs), Windows 11,
-Python 3.12.10. Mixed workload: 80% empty frames, 10% vehicle entries, 10%
-tracked night-time people.
+**Experiments (2026-11-27)**: run `python experiments/run_experiments.py`. Raw
+results are in `experiments/results.json`, figures in `docs/figures/`, and the
+full write-up in report §6. Machine: AMD64 Family 25 (12 logical CPUs),
+Windows 11, Python 3.12.10. Each experiment compares the reviewed code with the
+original implementation, preserved in `experiments/baseline.py`.
 
-| Configuration | Frames | Frames/s | p50 ms | p95 ms | max ms |
-|---|---|---|---|---|---|
-| File SQLite, rollback journal, `synchronous=FULL` | 3,000 | 221 | — | 6.96 | — |
-| File SQLite, WAL, `synchronous=NORMAL` (default now) | 3,000 | 2,437 | — | 1.58 | — |
-| File SQLite, WAL (CLI `--db … --benchmark-frames 5000`) | 5,000 | 1,992 | 0.15 | 2.49 | 19.3 |
-| In-memory SQLite | 5,000 | 2,762 | 0.08 | 2.31 | 8.9 |
+| Experiment | Baseline / comparison | Reviewed |
+|---|---|---|
+| E1: SQLite journaling, 3,000 mixed frames, median of 3 | rollback + FULL: 373 frames/s, alert-frame p95 6.29 ms | WAL + NORMAL: **4,774 frames/s (12.8×)**, alert-frame p95 0.47 ms |
+| E2: loitering cost per frame, one continuous 3,000-frame track | full-history scan 15.5 ms; bounded search 36.1 ms | session cache **0.03 ms, flat** |
+| E3: 22 adversarial captions + 3 hedged | 11/22 exact, 2 FP, 9 FN, 0/3 hedged flagged | **22/22**, 0 FP, 0 FN, 3/3 flagged |
+| E4: 7 targeted alert scenarios | 0/7 correct, 8 false alarms, 1 miss | **7/7**, 0 false, 0 missed |
 
-For reference, the original code measured about 257–309 frames/s file-backed
-on an empty-frame workload. These figures cover only the ingest + rules path.
-They exclude VLM inference and network transfer and are not a production
-capacity claim.
+E3 and E4 are targeted at defects found during review. They show that each fix
+works; they are not a field error rate. Throughput varies between runs: CLI
+benchmark runs on this machine ranged from about 2,000 to 3,300 frames/s for
+5,000 frames. All figures cover only the ingest + rules path. They exclude VLM
+inference and are not a production capacity claim.
 
 ## 11. AI-assisted development record
 
@@ -291,7 +300,7 @@ capacity claim.
   against the assignment checklist and made the changes in §13: two rule bugs,
   analyzer robustness, configuration, recommendations, incident summaries,
   structured search, error isolation, the WAL change and benchmark, the
-  evaluation harness, the report generator and 39 new tests. Claude Code also made and caught a mistake of its own: a scripted edit
+  evaluation harness, the loitering session cache, the experiments (E1-E4), the report generator and 41 new tests. Claude Code also made and caught a mistake of its own: a scripted edit
   turned regex `\b` into backspace characters. The demo produced zero events,
   which exposed it, and it was fixed.
 - **Candidate:** directed the review against the assignment checklist, decided
@@ -307,7 +316,8 @@ assignmet/
   drone_agent/  analyzer.py cli.py config.py context.py evaluate.py
                 langchain_agent.py models.py pipeline.py rules.py storage.py __main__.py
   data/         demo_scenario.json property_config.json vlm_eval_labels.json eval_images/
-  docs/         build_report.py REPORT.pdf
+  docs/         build_report.py REPORT.pdf figures/
+  experiments/  baseline.py run_experiments.py results.json
   requirements-docs.txt
   tests/        test_agent.py test_rules_and_edge_cases.py test_langchain_agent.py
   README.md  SYSTEM_DESIGN.md  requirements.txt  requirements-agent.txt
@@ -330,7 +340,7 @@ commit `p1.md` if the assignment text must stay confidential.
 | Analyze people/vehicles, log with time **and location** | ✅ (location fixed) | Events now carry lat/lon/alt |
 | Predefined-rule alerts | ✅ | §5 |
 | Timestamped index; search by time or category | ✅ (CLI time search added) | `--category/--zone/--since/--until` |
-| Tests: logging, indexing, alerts, edge cases | ✅ 51 tests | §8 |
+| Tests: logging, indexing, alerts, edge cases | ✅ 53 tests | §8 |
 | Document AI assistance accurately | ✅ | §11 |
 | Demo: vehicle with attributes, place, time | ✅ | frame-001/002 |
 | Demo: person or **other configured event** in restricted zone after hours | ✅ (configurable categories added) | frame-003 (person), frame-009 (vehicle) |
@@ -373,6 +383,9 @@ commit `p1.md` if the assignment text must stay confidential.
 | D23 | `p1.md`, `heyy.py`, evaluation images and evaluation reports are gitignored | `p1.md` summarises a confidential assignment, `heyy.py` is scratch, and images may have licence or privacy limits |
 | D24 | `--quiet` flag, severity-ordered recommendation answers, and `data/demo_bad_frames.json` (from the demo dry run) | Search output was buried under the full frame log on camera; "What should I do?" listed *info* before *critical*; and error handling needed a reproducible input to show live |
 | D25 | Submit without a demo video; stop tracking the video script (`DEMO_SCRIPT.md`) and gitignore local-only notes | The candidate chose to submit without a video. The report's reproduction section and the README cover the same walkthrough with commands a reviewer can run. Working notes would only add noise to the repo |
+| D26 | Loitering **session cache** (O(1) per in-order frame) with a database fallback for cold starts and out-of-order frames | Experiment E2 showed that the earlier bounded search (D3) did **not** scale for a *continuous* track: its lookback has to widen to the session start every frame, so it cost even more than the original full scan (36 ms vs 15 ms at 3,000 frames). The cache brings it to a flat 0.03 ms. Tests cover a restart mid-session and a late frame |
+| D27 | Preserve the original analyzer and rules in `experiments/baseline.py` and measure every claim against them (E1–E4) | Turns "improved" into numbers a reviewer can rerun. Scenarios are labelled as targeted, so they are not misread as field accuracy |
+| D28 | Report reorganised around evidence: results-at-a-glance tiles, a section mapping the work to the rubric, experiment findings with figures, a failure-mode analysis, and a prioritised roadmap. Figures use a colour-blind-validated palette and direct labels | Makes the strongest evidence visible on page 1 and maps each grading criterion to proof. Everything is generated from code and `results.json`, so the report cannot drift from the implementation |
 
 ### 13.3 Deliberately not done
 

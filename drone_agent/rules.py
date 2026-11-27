@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from typing import Any
 
@@ -30,6 +31,16 @@ RECOMMENDATIONS = {
 }
 
 
+@dataclass
+class _Session:
+    """In-memory loitering session for one track in one zone."""
+
+    start: datetime
+    last_seen: datetime
+    frames: int
+    alerted: bool = False
+
+
 class AlertRules:
     """Explicit, configurable alert policy evaluated on structured events only."""
 
@@ -52,6 +63,7 @@ class AlertRules:
         self.quiet_end = time.fromisoformat(base.quiet_end)
         self.loiter_max_gap = timedelta(seconds=base.loiter_max_gap_seconds)
         self.repeat_window = timedelta(minutes=base.repeat_window_minutes)
+        self._sessions: dict[tuple[str, str], _Session] = {}
 
     def evaluate(self, frame: Frame, events: list[dict[str, Any]]) -> list[dict[str, Any]]:
         created: list[dict[str, Any]] = []
@@ -126,13 +138,16 @@ class AlertRules:
         self, event: dict[str, Any], local_time: datetime, created: list[dict[str, Any]]
     ) -> None:
         current = datetime.fromisoformat(event["observed_at"])
-        session = self._track_session(event, current)
-        if len(session) < 2:
+        state = self._session_state(event, current)
+        duration = (current - state.start).total_seconds()
+        if state.frames < 2 or duration < self.config.loiter_seconds or state.alerted:
             return
-        first_seen = datetime.fromisoformat(session[0]["observed_at"])
-        duration = (current - first_seen).total_seconds()
-        if duration < self.config.loiter_seconds:
-            return
+        # Fetch evidence once, when the threshold is first crossed.
+        session = self.index.events_for_track(
+            event["track_id"], event["zone"], "person",
+            since=utc_timestamp(state.start), until=event["observed_at"],
+        )
+        state.alerted = True
         self._create_alert(
             created,
             rule_id="person_loitering",
@@ -147,16 +162,41 @@ class AlertRules:
             evidence=[item["event_id"] for item in session],
             dedupe_key=(
                 f"loitering:{event['track_id']}:{event['zone'].lower()}:"
-                f"{session[0]['observed_at']}"
+                f"{utc_timestamp(state.start)}"
             ),
         )
+
+    def _session_state(self, event: dict[str, Any], current: datetime) -> _Session:
+        """O(1) per frame for in-order frames; DB search only on cache miss.
+
+        The cache holds (start, last_seen, frame count) per track and zone. An
+        in-order frame within the max gap extends the session; one beyond it
+        starts a new session. A cold start (new process) or an out-of-order
+        frame falls back to the bounded database search below, so results
+        never depend on the cache being warm.
+        """
+        key = (event["track_id"], event["zone"].lower())
+        state = self._sessions.get(key)
+        if state is not None and current >= state.last_seen:
+            if current - state.last_seen <= self.loiter_max_gap:
+                state.last_seen = current
+                state.frames += 1
+            else:
+                state = _Session(start=current, last_seen=current, frames=1)
+                self._sessions[key] = state
+            return state
+        session = self._track_session(event, current)
+        start = datetime.fromisoformat(session[0]["observed_at"]) if session else current
+        state = _Session(start=start, last_seen=current, frames=max(len(session), 1))
+        self._sessions[key] = state
+        return state
 
     def _track_session(self, event: dict[str, Any], current: datetime) -> list[dict[str, Any]]:
         """Find the continuous session ending at this event with a bounded query.
 
-        Start with a small lookback and widen it only while the session reaches
-        the window edge, so typical cost is O(window), not O(track history), and
-        a long session keeps a stable start (and therefore a stable dedupe key).
+        Used on cache misses. Start with a small lookback and widen it only
+        while the session reaches the window edge, so a long session keeps a
+        stable start (and therefore a stable dedupe key).
         """
         lookback = timedelta(seconds=self.config.loiter_seconds) * 2 + self.loiter_max_gap
         while True:

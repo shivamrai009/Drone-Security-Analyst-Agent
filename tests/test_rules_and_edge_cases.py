@@ -153,6 +153,29 @@ class LoiteringTests(RuleTestCase):
         self.assertEqual(self.rule_ids(), ["person_loitering"])
 
 
+    def test_restart_mid_session_does_not_realert(self) -> None:
+        self.process_track(["2025-03-09T12:00:00+05:30", "2025-03-09T12:05:00+05:30"])
+        # New process: cold session cache, same database.
+        restarted = DroneSecurityPipeline(
+            TextDescriptionAnalyzer(), self.index, AlertRules(self.index, self.config)
+        )
+        restarted.process(frame("p-1-late", "2025-03-09T12:08:00+05:30", "A person remains here.",
+                                track_ids={"person": "p-1"}))
+        self.assertEqual(self.rule_ids(), ["person_loitering"])
+
+    def test_out_of_order_frame_uses_database_session(self) -> None:
+        self.process_track(["2025-03-09T12:00:00+05:30", "2025-03-09T12:06:00+05:30"])
+        late = self.pipeline.process(frame("p-1-late", "2025-03-09T12:03:00+05:30",
+                                           "A person remains here.", track_ids={"person": "p-1"}))
+        self.assertFalse(late["duplicate"])
+        self.assertEqual(len(late["events"]), 1)
+        self.assertEqual(self.rule_ids(), ["person_loitering"])
+        # A later in-order frame still belongs to the same session: no second alert.
+        self.pipeline.process(frame("p-1-next", "2025-03-09T12:09:00+05:30",
+                                    "A person remains here.", track_ids={"person": "p-1"}))
+        self.assertEqual(self.rule_ids(), ["person_loitering"])
+
+
 class RepeatEntryTests(RuleTestCase):
     def test_repeat_outside_window_does_not_alert(self) -> None:
         for frame_id, observed_at in (("v1", "2025-03-08T12:00:00+05:30"),

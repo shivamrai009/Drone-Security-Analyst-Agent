@@ -100,7 +100,7 @@ It never silently falls back to "no detections."
 python -m unittest discover -s tests -v
 ```
 
-51 tests pass with the LangChain extras installed. Without them, 50 pass and
+53 tests pass with the LangChain extras installed. Without them, 52 pass and
 the LangChain test is skipped. Coverage includes the fixture end to end,
 quiet-hour boundaries (22:00 inclusive, 06:00 exclusive), cross-midnight
 de-duplication, the loitering threshold, gap and multi-day cases, repeat-entry
@@ -132,12 +132,25 @@ latency, and per-frame misses and false positives against hand-written labels.
 The mock run only checks the harness. Real numbers need permissioned images in
 `data/eval_images/` (see the README there) and Ollama.
 
+## Experiments
+
+```powershell
+python -m pip install -r requirements-docs.txt
+python experiments/run_experiments.py
+```
+
+This runs four experiments (about 2 minutes) comparing the reviewed code with
+the original implementation, which is preserved in `experiments/baseline.py`:
+SQLite journaling (E1), loitering cost as a track grows (E2), caption-analyzer
+robustness (E3) and end-to-end alert correctness (E4). It writes
+`experiments/results.json` and `docs/figures/*.png`.
+
 ## Report
 
 [docs/REPORT.pdf](docs/REPORT.pdf) is the submission report: approach,
 assumptions, examples, test results, measurements, limitations and AI-tool
-use. Its examples and test counts are generated from the code. To rebuild it,
-run `python -m pip install -r requirements-docs.txt`, then
+use. Its examples and test counts are generated from the code, and its
+experiment numbers come from `experiments/results.json`. To rebuild it, run
 `python docs/build_report.py`.
 
 ## Layout
